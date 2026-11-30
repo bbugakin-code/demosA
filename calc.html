@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Калькулятор ЛВС и КП — ДЭ ПУ ВЧ (Задание 4)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0284c7;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    .container { max-width: 1280px; margin: 0 auto; }
+    h1 { margin: 0 0 6px; font-size: 22px; color: var(--accent); }
+    .subtitle { color: var(--muted); font-size: 13px; margin-bottom: 18px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 16px;
+      color: #e2e8f0;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+    }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    input[type="text"], input[type="number"], select, textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 14px;
+    }
+    input:focus, textarea:focus { outline: 1px solid var(--accent); border-color: var(--accent); }
+    .budget-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-radius: 8px;
+      background: #0b1220;
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    .stat { display: flex; flex-direction: column; }
+    .stat span { font-size: 12px; color: var(--muted); }
+    .stat strong { font-size: 18px; }
+    .ok { color: var(--ok); }
+    .warn { color: var(--warn); }
+    .danger { color: var(--danger); }
+    .progress-wrap {
+      width: 100%;
+      height: 8px;
+      background: #1e293b;
+      border-radius: 4px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .progress-fill { height: 100%; background: var(--ok); transition: width 0.2s; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 6px 8px;
+      text-align: left;
+      vertical-align: middle;
+    }
+    th { background: #0b1220; color: #cbd5e1; font-weight: 600; }
+    td input { padding: 5px 6px; font-size: 13px; }
+    .num { text-align: right; white-space: nowrap; }
+    .center { text-align: center; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    button {
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: var(--accent-hover); color: #fff; }
+    button.secondary { background: #334155; color: #f1f5f9; }
+    button.secondary:hover { background: #475569; }
+    button.del {
+      background: transparent;
+      color: var(--danger);
+      border: 1px solid var(--danger);
+      padding: 4px 8px;
+      font-size: 12px;
+    }
+    button.del:hover { background: var(--danger); color: #fff; }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: #0ea5e933;
+      color: var(--accent);
+    }
+    .calc-summary {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+      font-size: 13px;
+    }
+    .calc-box {
+      background: #0b1220;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .calc-box b { color: var(--accent); }
+    textarea { min-height: 150px; resize: vertical; font-family: inherit; }
+    #toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      background: var(--ok);
+      color: #052e16;
+      font-weight: 700;
+      padding: 10px 16px;
+      border-radius: 8px;
+      display: none;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+    }
+    @media (max-width: 768px) {
+      table { display: block; overflow-x: auto; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>Калькулятор ЛВС и коммерческого предложения (Задание 4)</h1>
+  <div class="subtitle">Расчёт СКС, ИБП и спецификации с учётом Приказа Минцифры № 746 и режима 24/7/365</div>
+
+  <div class="card">
+    <h2>1. Исходные параметры объекта</h2>
+    <div class="grid">
+      <div>
+        <label>Организация / объект (Калининградская обл.)</label>
+        <input type="text" id="orgName" value="ООО «Балтийский Центр Логистики» (г. Калининград)">
+      </div>
+      <div>
+        <label>Лимит бюджета (₽)</label>
+        <input type="number" id="budgetLimit" value="2000000" min="100000" step="10000">
+      </div>
+      <div>
+        <label>Количество рабочих мест (ПК)</label>
+        <input type="number" id="pcCount" value="16" min="1" max="200">
+      </div>
+      <div>
+        <label>Средняя длина кабеля до ПК (м)</label>
+        <input type="number" id="avgCable" value="25" min="5" max="90">
+      </div>
+      <div>
+        <label>Запас кабеля на разделку и укладку (%)</label>
+        <input type="number" id="cableReserve" value="20" min="10" max="50">
+      </div>
+      <div>
+        <label>Длина магистрального короба (м)</label>
+        <input type="number" id="trunkLen" value="40" min="0">
+      </div>
+      <div>
+        <label>Спуск/подвод короба на 1 ПК (м)</label>
+        <input type="number" id="dropLen" value="2.5" min="0" step="0.5">
+      </div>
+      <div>
+        <label>Нагрузка сетевого шкафа на ИБП (Вт)</label>
+        <input type="number" id="upsLoadW" value="150" min="30" step="10">
+      </div>
+      <div>
+        <label>Мощность выбранного ИБП (ВА)</label>
+        <input type="number" id="upsVA" value="1500" min="500" step="100">
+      </div>
+      <div>
+        <label>Ёмкость АКБ в ИБП (А·ч × кол-во, напр. 9×2=18)</label>
+        <input type="number" id="upsAhTotal" value="18" min="4" step="1">
+      </div>
+    </div>
+
+    <div class="calc-summary" id="sksSummary"></div>
+  </div>
+
+  <div class="card">
+    <h2>2. Спецификация оборудования и материалов</h2>
+    <div class="budget-bar">
+      <div class="stat">
+        <span>Итого по смете</span>
+        <strong id="totalCost">0 ₽</strong>
+      </div>
+      <div class="stat">
+        <span>Остаток от лимита</span>
+        <strong id="remainCost">0 ₽</strong>
+      </div>
+      <div class="stat">
+        <span>Использование бюджета</span>
+        <strong id="percentUsed">0%</strong>
+      </div>
+      <div class="stat">
+        <span>Автономность ИБП (оценка)</span>
+        <strong id="upsRuntime">~0 мин</strong>
+      </div>
+      <div class="progress-wrap"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+
+    <table id="specTable">
+      <thead>
+        <tr>
+          <th style="width: 36px;">№</th>
+          <th>Наименование оборудования / материала</th>
+          <th style="width: 110px;">Категория</th>
+          <th style="width: 65px;">Ед.</th>
+          <th style="width: 80px;">Кол-во</th>
+          <th style="width: 115px;">Цена (₽)</th>
+          <th style="width: 125px;">Сумма (₽)</th>
+          <th style="width: 44px;"></th>
+        </tr>
+      </thead>
+      <tbody id="specBody"></tbody>
+    </table>
+
+    <div class="btn-row">
+      <button onclick="addCustomRow()">+ Добавить позицию</button>
+      <button class="secondary" onclick="recalcAutoQuantities()">Пересчитать авто-количества СКС</button>
+      <button onclick="copyExcel()">Скопировать таблицу для Excel</button>
+      <button onclick="copyWordTable()">Скопировать таблицу для Word</button>
+      <button class="secondary" onclick="exportCSV()">Скачать CSV</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>3. Готовый расчёт и обоснование (вывод для КП)</h2>
+    <textarea id="conclusionText"></textarea>
+    <div class="btn-row">
+      <button onclick="copyConclusion()">Скопировать текст вывода</button>
+      <button class="secondary" onclick="generateConclusion()">Обновить текст вывода</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast">Скопировано в буфер обмена!</div>
+
+<script>
+  // Базовый набор российского оборудования под Приказ Минцифры № 746
+  let items = [
+    { id: 'sw', auto: null, name: 'Коммутатор управляемый L2 Eltex MES2324B (24x1G, 4xSFP, VLAN)', cat: 'Активное', unit: 'шт.', qty: 1, price: 65000 },
+    { id: 'rt', auto: null, name: 'Маршрутизатор сервисный Eltex ESR-20 (NAT, DHCP, Firewall, SFP)', cat: 'Активное', unit: 'шт.', qty: 1, price: 58000 },
+    { id: 'ups', auto: null, name: 'ИБП Импульс ФРИСТАЙЛ 1500 ВА (19" в стойку, режим 24/7)', cat: 'Питание 24/7', unit: 'шт.', qty: 1, price: 38000 },
+    { id: 'rack', auto: null, name: 'Шкаф телекоммуникационный настенный 19" 12U ЦМО / ITK (с полкой и PDU)', cat: 'Пассивное', unit: 'шт.', qty: 1, price: 24000 },
+    { id: 'pp', auto: 'pp', name: 'Патч-панель 19" 24 порта RJ-45 cat.5e (1U) ITK / ЦМО', cat: 'Пассивное', unit: 'шт.', qty: 1, price: 4500 },
+    { id: 'org', auto: null, name: 'Кабельный органайзер 19" 1U + комплект крепежа (винты, хомуты, дюбели)', cat: 'Пассивное', unit: 'компл.', qty: 1, price: 2500 },
+    { id: 'cable', auto: 'cable', name: 'Кабель витая пара U/UTP cat.5e 4 пары, медь (бухта 305 м) ITK / Hyperline', cat: 'Расходники', unit: 'бухта', qty: 2, price: 14500 },
+    { id: 'box', auto: 'box', name: 'Кабель-канал (короб) 40х25 мм с крышкой (хлыст 2 м) IEK / ДКС', cat: 'Расходники', unit: 'шт.', qty: 40, price: 280 },
+    { id: 'rj45', auto: 'rj45', name: 'Розетка компьютерная накладная RJ-45 cat.5e (1 порт) ITK / IEK', cat: 'Расходники', unit: 'шт.', qty: 16, price: 350 },
+    { id: 'patch', auto: 'patch', name: 'Патч-корд U/UTP cat.5e 2 м (для подключения ПК и кроссировки) ITK', cat: 'Расходники', unit: 'шт.', qty: 36, price: 220 },
+    { id: 'pc', auto: 'pc', name: 'Автоматизированное рабочее место (ПК iRU / DEPO / Aquarius + монитор 24" + клавиатура/мышь)', cat: 'ПК', unit: 'компл.', qty: 16, price: 85000 }
+  ];
+
+  function fmt(n) {
+    return Math.round(n).toLocaleString('ru-RU');
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.display = 'block';
+    setTimeout(() => { t.style.display = 'none'; }, 2200);
+  }
+
+  function getParams() {
+    return {
+      orgName: document.getElementById('orgName').value.trim(),
+      budget: Number(document.getElementById('budgetLimit').value) || 2000000,
+      pc: Math.max(1, Number(document.getElementById('pcCount').value) || 1),
+      avgCable: Math.max(1, Number(document.getElementById('avgCable').value) || 1),
+      reserve: Math.max(0, Number(document.getElementById('cableReserve').value) || 0),
+      trunk: Math.max(0, Number(document.getElementById('trunkLen').value) || 0),
+      drop: Math.max(0, Number(document.getElementById('dropLen').value) || 0),
+      upsLoadW: Math.max(10, Number(document.getElementById('upsLoadW').value) || 100),
+      upsVA: Math.max(300, Number(document.getElementById('upsVA').value) || 1000),
+      upsAhTotal: Math.max(4, Number(document.getElementById('upsAhTotal').value) || 9)
+    };
+  }
+
+  function computeSKS(p) {
+    const rawCableM = p.pc * p.avgCable;
+    const totalCableM = Math.ceil(rawCableM * (1 + p.reserve / 100));
+    const rolls = Math.ceil(totalCableM / 305);
+    const totalBoxM = Math.ceil(p.trunk + p.pc * p.drop);
+    const boxSticks = Math.ceil(totalBoxM / 2);
+    const sockets = p.pc;
+    const patchPanels = Math.ceil((p.pc + 4) / 24);
+    const patchCords = p.pc * 2 + 4; // 2 на ПК + 4 запас/аплинк
+    // Оценка времени автономной работы ИБП: (12В * Ah * КПД 0.8 * глубина разряда 0.8) / Нагрузка(Вт) * 60 мин
+    const upsMinutes = Math.round(((12 * p.upsAhTotal * 0.8 * 0.8) / p.upsLoadW) * 60);
+    return { rawCableM, totalCableM, rolls, totalBoxM, boxSticks, sockets, patchPanels, patchCords, upsMinutes };
+  }
+
+  function recalcAutoQuantities() {
+    const p = getParams();
+    const s = computeSKS(p);
+    items.forEach(item => {
+      if (item.auto === 'cable') item.qty = s.rolls;
+      if (item.auto === 'box') item.qty = s.boxSticks;
+      if (item.auto === 'rj45') item.qty = s.sockets;
+      if (item.auto === 'pp') item.qty = s.patchPanels;
+      if (item.auto === 'patch') item.qty = s.patchCords;
+      if (item.auto === 'pc') item.qty = p.pc;
+    });
+    render();
+  }
+
+  function render() {
+    const p = getParams();
+    const s = computeSKS(p);
+
+    document.getElementById('sksSummary').innerHTML = `
+      <div class="calc-box">Кабель витая пара:<br><b>${s.totalCableM} м</b> (${s.rawCableM} м + ${p.reserve}%) → <b>${s.rolls} бухт(ы)</b> по 305 м</div>
+      <div class="calc-box">Кабель-канал (короб):<br><b>${s.totalBoxM} м</b> (${p.trunk} м + ${p.pc}×${p.drop} м) → <b>${s.boxSticks} хлыстов</b> по 2 м</div>
+      <div class="calc-box">Розетки и патч-панель:<br><b>${s.sockets} шт.</b> RJ-45, <b>${s.patchPanels} шт.</b> патч-панель (24п), <b>${s.patchCords}</b> патч-кордов</div>
+      <div class="calc-box">ИБП (режим 24/7):<br>Нагрузка <b>${p.upsLoadW} Вт</b>, ИБП <b>${p.upsVA} ВА</b> → автономность <b>~${s.upsMinutes} мин</b></div>
+    `;
+
+    const tbody = document.getElementById('specBody');
+    tbody.innerHTML = '';
+    let total = 0;
+
+    items.forEach((item, idx) => {
+      const sum = (Number(item.qty) || 0) * (Number(item.price) || 0);
+      total += sum;
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td class="center">${idx + 1}</td>
+        <td>
+          <input type="text" value="${item.name.replace(/"/g, '&quot;')}" oninput="items[${idx}].name=this.value; updateTotals();">
+          ${item.auto ? '<span class="badge">авто-расчёт</span>' : ''}
+        </td>
+        <td><input type="text" value="${item.cat}" oninput="items[${idx}].cat=this.value;"></td>
+        <td><input type="text" value="${item.unit}" oninput="items[${idx}].unit=this.value;"></td>
+        <td><input type="number" min="0" value="${item.qty}" oninput="items[${idx}].qty=Number(this.value); updateTotals();"></td>
+        <td><input type="number" min="0" step="10" value="${item.price}" oninput="items[${idx}].price=Number(this.value); updateTotals();"></td>
+        <td class="num" id="rowSum_${idx}"><b>${fmt(sum)} ₽</b></td>
+        <td class="center"><button class="del" onclick="removeRow(${idx})" title="Удалить">✕</button></td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    updateTotals();
+  }
+
+  function updateTotals() {
+    const p = getParams();
+    const s = computeSKS(p);
+    let total = 0;
+    items.forEach((item, idx) => {
+      const sum = (Number(item.qty) || 0) * (Number(item.price) || 0);
+      total += sum;
+      const cell = document.getElementById(`rowSum_${idx}`);
+      if (cell) cell.innerHTML = `<b>${fmt(sum)} ₽</b>`;
+    });
+
+    const remain = p.budget - total;
+    const pct = Math.round((total / p.budget) * 100);
+    const totalEl = document.getElementById('totalCost');
+    const remainEl = document.getElementById('remainCost');
+    const pctEl = document.getElementById('percentUsed');
+    const fill = document.getElementById('progressFill');
+
+    totalEl.textContent = `${fmt(total)} ₽`;
+    remainEl.textContent = `${fmt(remain)} ₽`;
+    pctEl.textContent = `${pct}%`;
+    document.getElementById('upsRuntime').textContent = `~${s.upsMinutes} мин`;
+
+    fill.style.width = `${Math.min(100, pct)}%`;
+    if (remain < 0) {
+      remainEl.className = 'danger';
+      pctEl.className = 'danger';
+      fill.style.background = 'var(--danger)';
+    } else if (pct > 90) {
+      remainEl.className = 'warn';
+      pctEl.className = 'warn';
+      fill.style.background = 'var(--warn)';
+    } else {
+      remainEl.className = 'ok';
+      pctEl.className = 'ok';
+      fill.style.background = 'var(--ok)';
+    }
+
+    generateConclusion(total, remain, p, s);
+  }
+
+  function generateConclusion(totalArg, remainArg, pArg, sArg) {
+    const p = pArg || getParams();
+    const s = sArg || computeSKS(p);
+    const total = totalArg !== undefined ? totalArg : items.reduce((acc, i) => acc + (Number(i.qty)||0)*(Number(i.price)||0), 0);
+    const remain = remainArg !== undefined ? remainArg : (p.budget - total);
+
+    const status = remain >= 0
+      ? `укладывается в выделенный бюджет ${fmt(p.budget)} руб. (экономия составляет ${fmt(remain)} руб.)`
+      : `ПРЕВЫШАЕТ бюджет на ${fmt(Math.abs(remain))} руб. — необходимо скорректировать позиции!`;
+
+    const text = `РАСЧЁТ РАСХОДНЫХ МАТЕРИАЛОВ (${p.orgName}):
+• Кабель U/UTP cat.5e: ${p.pc} рабочих мест × ${p.avgCable} м + ${p.reserve}% запас на разделку и укладку = ${s.totalCableM} м (требуется ${s.rolls} бухт(ы) по 305 м).
+• Кабель-канал (короб): ${p.trunk} м магистрали + (${p.pc} × ${p.drop} м) спуски к рабочим местам = ${s.totalBoxM} м (${s.boxSticks} хлыстов по 2 м).
+• Сетевые розетки RJ-45: ${s.sockets} шт., патч-панель 24 порта: ${s.patchPanels} шт., патч-корды: ${s.patchCords} шт.
+
+ОБЩИЙ ВЫВОД И ОБОСНОВАНИЕ:
+Итоговая стоимость проекта создания ЛВС «под ключ» (включая закупку ${p.pc} производительных ПК, активного и пассивного сетевого оборудования и расходных материалов) составила ${fmt(total)} руб., что ${status}.
+Выбор активного и пассивного оборудования выполнен с учётом требований Приказа Минцифры России № 746 от 28.10.2022 с приоритетом оборудования российского производства (Eltex, ЦМО/ITK, Импульс, iRU/DEPO), что гарантирует совместимость, техническую поддержку и наличие комплектующих на территории РФ.
+Надёжность эксплуатации сети в круглосуточном режиме 24/7/365 обеспечена применением управляемого коммутатора корпоративного уровня с поддержкой VLAN и запасом портов для масштабирования, маршрутизатора с функциями NAT, DHCP и межсетевого экрана, а также источника бесперебойного питания (${p.upsVA} ВА), обеспечивающего около ${s.upsMinutes} минут автономной работы сетевого узла при нагрузке ${p.upsLoadW} Вт для защиты от сбоев питания и корректного завершения работы систем.`;
+
+    document.getElementById('conclusionText').value = text;
+  }
+
+  function addCustomRow() {
+    items.push({ id: 'custom_' + Date.now(), auto: null, name: 'Новое оборудование / материал', cat: 'Дополнительно', unit: 'шт.', qty: 1, price: 0 });
+    render();
+  }
+
+  function removeRow(idx) {
+    items.splice(idx, 1);
+    render();
+  }
+
+  function copyExcel() {
+    let lines = ['№\tНаименование\tКатегория\tЕд. изм.\tКол-во\tЦена за ед. (руб.)\tИтого (руб.)'];
+    let total = 0;
+    items.forEach((it, i) => {
+      const sum = (Number(it.qty)||0) * (Number(it.price)||0);
+      total += sum;
+      lines.push(`${i+1}\t${it.name}\t${it.cat}\t${it.unit}\t${it.qty}\t${it.price}\t${sum}`);
+    });
+    lines.push(`\tИТОГО:\t\t\t\t\t${total}`);
+    navigator.clipboard.writeText(lines.join('\n')).then(() => showToast('Таблица скопирована для Excel!'));
+  }
+
+  function copyWordTable() {
+    let total = 0;
+    let rows = items.map((it, i) => {
+      const sum = (Number(it.qty)||0) * (Number(it.price)||0);
+      total += sum;
+      return `<tr><td>${i+1}</td><td>${it.name}</td><td>${it.unit}</td><td>${it.qty}</td><td>${fmt(it.price)}</td><td>${fmt(sum)}</td></tr>`;
+    }).join('');
+    const html = `<table border="1" cellspacing="0" cellpadding="4" style="border-collapse:collapse;font-family:Times New Roman;font-size:12pt;">
+      <thead><tr style="background:#e2e8f0;font-weight:bold;"><th>№</th><th>Наименование</th><th>Ед.</th><th>Кол-во</th><th>Цена (₽)</th><th>Сумма (₽)</th></tr></thead>
+      <tbody>${rows}<tr><td colspan="5" style="text-align:right;font-weight:bold;">ИТОГО:</td><td style="font-weight:bold;">${fmt(total)} ₽</td></tr></tbody>
+    </table>`;
+    const blob = new Blob([html], { type: 'text/html' });
+    const item = new ClipboardItem({ 'text/html': blob, 'text/plain': new Blob([html], { type: 'text/plain' }) });
+    navigator.clipboard.write([item]).then(() => showToast('Таблица скопирована для Word!'))
+      .catch(() => copyExcel());
+  }
+
+  function copyConclusion() {
+    navigator.clipboard.writeText(document.getElementById('conclusionText').value)
+      .then(() => showToast('Текст расчёта и вывода скопирован!'));
+  }
+
+  function exportCSV() {
+    let lines = ['"№";"Наименование";"Категория";"Ед. изм.";"Кол-во";"Цена (руб.)";"Сумма (руб.)"'];
+    let total = 0;
+    items.forEach((it, i) => {
+      const sum = (Number(it.qty)||0) * (Number(it.price)||0);
+      total += sum;
+      lines.push(`"${i+1}";"${it.name.replace(/"/g, '""')}";"${it.cat}";"${it.unit}";"${it.qty}";"${it.price}";"${sum}"`);
+    });
+    lines.push(`"";"ИТОГО";"";"";"";"";"${total}"`);
+    const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'smeta_lvs.csv';
+    a.click();
+  }
+
+  ['orgName','budgetLimit','pcCount','avgCable','cableReserve','trunkLen','dropLen','upsLoadW','upsVA','upsAhTotal']
+    .forEach(id => document.getElementById(id).addEventListener('input', recalcAutoQuantities));
+
+  recalcAutoQuantities();
+</script>
+</body>
+</html>
