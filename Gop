@@ -1,1 +1,8 @@
 https://bbugakin-code.github.io/demosA/calc.html
+
+
+Установка строго на CD\DVD drive1
+
+mkdir -p /mnt/scripts
+mount -o ro /dev/sr0 /mnt/scrtipts
+bash /mnt/scripts/Auto.sh
